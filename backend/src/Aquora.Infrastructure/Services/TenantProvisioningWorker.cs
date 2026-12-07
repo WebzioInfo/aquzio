@@ -128,7 +128,10 @@ namespace Aquora.Infrastructure.Services
 
                     // 2. Create UserMembership link in Platform Db
                     // 2. Create UserMembership link in Platform Db (Idempotent)
-                    await using (var transaction = await platformContext.Database.BeginTransactionAsync(stoppingToken))
+                    var strategy = platformContext.Database.CreateExecutionStrategy();
+                    await strategy.ExecuteAsync(async () =>
+                    {
+                        await using (var transaction = await platformContext.Database.BeginTransactionAsync(stoppingToken))
                     {
                         try
                         {
@@ -157,6 +160,7 @@ namespace Aquora.Infrastructure.Services
                             throw new InvalidOperationException("Failed to commit user platform membership details.", ex);
                         }
                     }
+                    });
 
                     // 3. Complete and mark as Ready
                     stopwatch.Stop();

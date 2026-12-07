@@ -605,8 +605,11 @@ namespace Aquora.Persistence.Services
                         return result;
                     }
 
-                    // Wrap all seed data updates in a single Postgres transaction
-                    var transaction = tenantContext.Database.IsRelational() ? await tenantContext.Database.BeginTransactionAsync() : null;
+                    // Wrap all seed data updates in a single Postgres transaction using execution strategy
+                    var strategy = tenantContext.Database.CreateExecutionStrategy();
+                    await strategy.ExecuteAsync(async () =>
+                    {
+                        var transaction = tenantContext.Database.IsRelational() ? await tenantContext.Database.BeginTransactionAsync() : null;
                     try
                     {
                         // 1. Seed security roles inside schema (Idempotent)
@@ -805,6 +808,17 @@ namespace Aquora.Persistence.Services
                         }
 
                         // 5. Seed complete canonical QC default parameters and settings inside tenant schema
+                        if (tenantContext.Database.IsRelational())
+                        {
+                            await tenantContext.Database.ExecuteSqlRawAsync(
+                                $@"ALTER TABLE ""{schemaName}"".""WaterTestParameters"" ADD COLUMN IF NOT EXISTS ""Frequency"" text NOT NULL DEFAULT 'DAILY';
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""AdditionalLicensesJson"" text NULL;
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""BisNumber"" text NULL;
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""FssaiNumber"" text NULL;
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""LabAddress"" text NULL;
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""ContactEmail"" text NULL;
+                                   ALTER TABLE ""{schemaName}"".""QCSettings"" ADD COLUMN IF NOT EXISTS ""DigitalSignatureTitle"" text NULL;");
+                        }
                         await QCDataSeeder.SeedQCDefaultParametersAsync(tenantContext, "System Provisioning");
 
                         if (transaction != null)
@@ -823,6 +837,7 @@ namespace Aquora.Persistence.Services
                         }
                         throw;
                     }
+                    });
                 }
 
                 return result;

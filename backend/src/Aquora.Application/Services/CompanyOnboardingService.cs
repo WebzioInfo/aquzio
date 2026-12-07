@@ -251,41 +251,45 @@ namespace Aquora.Application.Services
                 Console.WriteLine($"[ONBOARDING] Tenant record created with TenantId: {tenantId}, Schema: {schemaName}, Code: {companyCode}");
 
                 // 1. Commit Tenant Creation in Platform Db with authoritative owner metadata
-                await using (var transaction = await _platformContext.Database.BeginTransactionAsync())
+                var strategy = _platformContext.Database.CreateExecutionStrategy();
+                await strategy.ExecuteAsync(async () =>
                 {
-                    try
+                    await using (var transaction = await _platformContext.Database.BeginTransactionAsync())
                     {
-                        var tenant = new Tenant
+                        try
                         {
-                            Id = tenantId,
-                            Name = request.CompanyName.Trim(),
-                            Code = companyCode.ToUpperInvariant(),
-                            SchemaName = schemaName,
-                            Subdomain = subdomain,
-                            IsInitialized = false,
-                            Status = "Provisioning",
-                            Progress = 10,
-                            CurrentStep = "TenantCreated",
-                            StartedAt = DateTime.UtcNow,
-                            OwnerEmail = user.Email.Trim().ToLowerInvariant(),
-                            OwnerName = $"{user.FirstName} {user.LastName}".Trim(),
-                            CreatedBy = user.Id.ToString(),
-                            CreatedAt = DateTime.UtcNow
-                        };
+                            var tenant = new Tenant
+                            {
+                                Id = tenantId,
+                                Name = request.CompanyName.Trim(),
+                                Code = companyCode.ToUpperInvariant(),
+                                SchemaName = schemaName,
+                                Subdomain = subdomain,
+                                IsInitialized = false,
+                                Status = "Provisioning",
+                                Progress = 10,
+                                CurrentStep = "TenantCreated",
+                                StartedAt = DateTime.UtcNow,
+                                OwnerEmail = user.Email.Trim().ToLowerInvariant(),
+                                OwnerName = $"{user.FirstName} {user.LastName}".Trim(),
+                                CreatedBy = user.Id.ToString(),
+                                CreatedAt = DateTime.UtcNow
+                            };
 
-                        _platformContext.Tenants.Add(tenant);
-                        user.TenantId = tenant.Id;
-                        await _platformContext.SaveChangesAsync();
-                        await transaction.CommitAsync();
-                        Console.WriteLine($"[ONBOARDING] Tenant committed and user linked to TenantId: {tenant.Id}");
+                            _platformContext.Tenants.Add(tenant);
+                            user.TenantId = tenant.Id;
+                            await _platformContext.SaveChangesAsync();
+                            await transaction.CommitAsync();
+                            Console.WriteLine($"[ONBOARDING] Tenant committed and user linked to TenantId: {tenant.Id}");
+                        }
+                        catch (Exception ex)
+                        {
+                            await transaction.RollbackAsync();
+                            Console.WriteLine($"[ONBOARDING] Transaction rolled back during tenant creation: {ex.Message}");
+                            throw;
+                        }
                     }
-                    catch (Exception ex)
-                    {
-                        await transaction.RollbackAsync();
-                        Console.WriteLine($"[ONBOARDING] Transaction rolled back during tenant creation: {ex.Message}");
-                        throw;
-                    }
-                }
+                });
 
                 // 2. Queue Background Tenant Provisioning
                 Console.WriteLine($"[ONBOARDING] Provisioning job enqueue attempted for Tenant: {tenantId}");

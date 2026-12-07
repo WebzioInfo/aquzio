@@ -85,39 +85,43 @@ namespace Aquora.Application.Services
 
             var parts = (request.FullName ?? string.Empty).Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
 
-            using (var transaction = await _platformContext.Database.BeginTransactionAsync())
+            var strategy = _platformContext.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                try
+                using (var transaction = await _platformContext.Database.BeginTransactionAsync())
                 {
-                    var user = new User
+                    try
                     {
-                        Email = email,
-                        FirstName = parts.Length > 0 ? parts[0] : string.Empty,
-                        LastName = parts.Length > 1 ? parts[1] : string.Empty,
-                        PasswordHash = _passwordHasher.HashPassword(request.Password),
-                        IsActive = true,
-                        EmailVerified = false,
-                        TokenVersion = 0
-                    };
+                        var user = new User
+                        {
+                            Email = email,
+                            FirstName = parts.Length > 0 ? parts[0] : string.Empty,
+                            LastName = parts.Length > 1 ? parts[1] : string.Empty,
+                            PasswordHash = _passwordHasher.HashPassword(request.Password),
+                            IsActive = true,
+                            EmailVerified = false,
+                            TokenVersion = 0
+                        };
 
-                    _platformContext.Users.Add(user);
-                    await _platformContext.SaveChangesAsync();
-                    await transaction.CommitAsync();
-                    Console.WriteLine($"[USER REGISTRATION SUCCESS]: User '{GetSafeEmailIdentifier(email)}' saved and committed to database.");
+                        _platformContext.Users.Add(user);
+                        await _platformContext.SaveChangesAsync();
+                        await transaction.CommitAsync();
+                        Console.WriteLine($"[USER REGISTRATION SUCCESS]: User '{GetSafeEmailIdentifier(email)}' saved and committed to database.");
+                    }
+                    catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+                    {
+                        await transaction.RollbackAsync();
+                        Console.WriteLine($"[USER REGISTRATION RACE CONDITION]: Prevented duplicate INSERT for '{GetSafeEmailIdentifier(email)}'.");
+                        throw new InvalidOperationException("An account with this email already exists.");
+                    }
+                    catch (Exception ex)
+                    {
+                        await transaction.RollbackAsync();
+                        Console.WriteLine($"[USER REGISTRATION ERROR]: Failed to register user '{GetSafeEmailIdentifier(email)}': {ex.Message}");
+                        throw;
+                    }
                 }
-                catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
-                {
-                    await transaction.RollbackAsync();
-                    Console.WriteLine($"[USER REGISTRATION RACE CONDITION]: Prevented duplicate INSERT for '{GetSafeEmailIdentifier(email)}'.");
-                    throw new InvalidOperationException("An account with this email already exists.");
-                }
-                catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-                    Console.WriteLine($"[USER REGISTRATION ERROR]: Failed to register user '{GetSafeEmailIdentifier(email)}': {ex.Message}");
-                    throw;
-                }
-            }
+            });
 
             // Deliver OTP email outside the database transaction
             try
