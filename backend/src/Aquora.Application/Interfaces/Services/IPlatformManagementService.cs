@@ -43,6 +43,7 @@ namespace Aquora.Application.Interfaces.Services
         public string Currency { get; set; } = "USD";
         public string Language { get; set; } = "en";
         public string? LogoUrl { get; set; }
+        public string? BadgeLetters { get; set; }
         public string Theme { get; set; } = "light";
         public double? StorageUsedMb { get; set; }
         public int? ActiveUsersCount { get; set; }
@@ -133,6 +134,7 @@ namespace Aquora.Application.Interfaces.Services
         public string Currency { get; set; } = "USD";
         public string Language { get; set; } = "en";
         public string? LogoUrl { get; set; }
+        public string? BadgeLetters { get; set; }
         public string Theme { get; set; } = "light";
         public bool IsBiodropsProduction { get; set; } = false;
     }
@@ -154,6 +156,7 @@ namespace Aquora.Application.Interfaces.Services
         public string? Currency { get; set; }
         public string? Language { get; set; }
         public string? LogoUrl { get; set; }
+        public string? BadgeLetters { get; set; }
         public string? Theme { get; set; }
         public bool? IsBiodropsProduction { get; set; }
     }
