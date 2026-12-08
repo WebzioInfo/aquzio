@@ -148,6 +148,7 @@ namespace Aquora.Persistence.Services
                 Currency = t.Currency,
                 Language = t.Language,
                 LogoUrl = t.LogoUrl,
+                BadgeLetters = t.BadgeLetters,
                 Theme = t.Theme,
                 StorageUsedMb = t.StorageUsedMb,
                 ActiveUsersCount = userCounts.TryGetValue(t.Id, out var count) ? count : 0,
@@ -335,6 +336,7 @@ namespace Aquora.Persistence.Services
                 Currency = t.Currency,
                 Language = t.Language,
                 LogoUrl = t.LogoUrl,
+                BadgeLetters = t.BadgeLetters,
                 Theme = t.Theme,
                 StorageUsedMb = t.StorageUsedMb,
                 ActiveUsersCount = activeUsers,
@@ -398,6 +400,7 @@ namespace Aquora.Persistence.Services
                 Currency = request.Currency,
                 Language = request.Language,
                 LogoUrl = request.LogoUrl,
+                BadgeLetters = NormalizeBadgeLetters(request.BadgeLetters),
                 Theme = request.Theme,
                 IsBiodropsProduction = request.IsBiodropsProduction,
                 StorageUsedMb = 12.0,
@@ -476,6 +479,13 @@ namespace Aquora.Persistence.Services
             return tenant.Id;
         }
 
+        private static string? NormalizeBadgeLetters(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var cleaned = new string(raw.Where(char.IsLetterOrDigit).Take(4).ToArray()).ToUpperInvariant();
+            return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
+        }
+
         public async Task<bool> UpdateTenantAsync(Guid tenantId, UpdateTenantRequest request, string performerUserId, string performerIp)
         {
             var tenant = await _platformContext.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId && !t.IsDeleted);
@@ -535,6 +545,7 @@ namespace Aquora.Persistence.Services
             if (request.Currency != null) tenant.Currency = request.Currency;
             if (request.Language != null) tenant.Language = request.Language;
             if (request.LogoUrl != null) tenant.LogoUrl = request.LogoUrl;
+            if (request.BadgeLetters != null) tenant.BadgeLetters = NormalizeBadgeLetters(request.BadgeLetters);
             if (request.Theme != null) tenant.Theme = request.Theme;
             tenant.UpdatedAt = DateTime.UtcNow;
             tenant.UpdatedBy = performerUserId;

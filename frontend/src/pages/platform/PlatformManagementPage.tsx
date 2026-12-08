@@ -354,7 +354,7 @@ export const PlatformManagementPage: React.FC = () => {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">
-                            {t.name ? t.name.charAt(0).toUpperCase() : 'T'}
+                            {t.badgeLetters ? t.badgeLetters.slice(0, 4).toUpperCase() : (t.name ? t.name.charAt(0).toUpperCase() : 'T')}
                           </div>
                           <div>
                             <span className="font-bold text-slate-900 block">{t.name}</span>

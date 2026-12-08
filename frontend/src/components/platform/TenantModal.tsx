@@ -20,6 +20,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
     companyName: '',
     companyCode: '',
     subdomain: '',
+    badgeLetters: '',
     ownerName: '',
     ownerEmail: '',
     ownerPhone: '',
@@ -41,6 +42,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
         companyName: initialData.name || initialData.companyName || '',
         companyCode: initialData.code || initialData.companyCode || '',
         subdomain: initialData.subdomain || '',
+        badgeLetters: initialData.badgeLetters || '',
         ownerName: initialData.ownerName || '',
         ownerEmail: initialData.ownerEmail || '',
         ownerPhone: initialData.ownerPhone || '',
@@ -57,6 +59,7 @@ export const TenantModal: React.FC<TenantModalProps> = ({
         companyName: '',
         companyCode: '',
         subdomain: '',
+        badgeLetters: '',
         ownerName: '',
         ownerEmail: '',
         ownerPhone: '',
@@ -171,6 +174,42 @@ export const TenantModal: React.FC<TenantModalProps> = ({
                   <span className="px-3 py-2 bg-slate-100 border border-l-0 border-slate-200 rounded-r-xl text-slate-500 font-mono text-[11px]">
                     .aquora.com
                   </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex-1">
+                <label className="block text-slate-700 font-semibold mb-0.5">
+                  Brand Badge Initials / Acronym
+                </label>
+                <p className="text-[11px] text-slate-500 mb-2">
+                  2–4 characters displayed on this company&apos;s public partner badge (e.g., BioDrops).
+                </p>
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={formData.badgeLetters}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      badgeLetters: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+                    })
+                  }
+                  placeholder="e.g. AM"
+                  className="w-full sm:w-40 px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-900 text-xs font-bold tracking-wider uppercase focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shrink-0">
+                <div className="text-right">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Partner Badge</span>
+                  <span className="block text-[11px] text-slate-600">Live Preview</span>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-teal-50 border border-teal-200 text-teal-700 font-bold text-xs flex items-center justify-center">
+                  {formData.badgeLetters
+                    ? formData.badgeLetters.slice(0, 4).toUpperCase()
+                    : (formData.companyName || 'CO').slice(0, 2).toUpperCase()}
                 </div>
               </div>
             </div>
